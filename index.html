@@ -404,6 +404,7 @@ function stats(){const A=rows(),n=A.length,se=A.filter(r=>r.st=="Selesai").lengt
  $("jn").innerHTML="<b>Kegiatan per jenis pekerjaan ("+perName()+")</b>"+Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="br"><span>${esc(k)}</span><i style="width:${v/m*100}%"></i><b>${v}</b></div>`).join("")}
 function word(up){const P=DB.profile,rs=rows().map((r,i)=>`<tr><td align="center">${i+1}</td><td>${esc(fmtDate(r.d))}</td><td>${esc(fmtTime(r))}</td>${r.f.map((c,k)=>`<td>${esc(c)}${k==7?(r.fl||[]).map((f,j)=>`<br><a href="${esc(f.u)}">Bukti ${j+1}: ${esc(f.n)}</a>`).join(""):""}</td>`).join("")}<td>${esc(r.st)}</td></tr>`).join("");
  const h=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:35.56cm 21.59cm;mso-page-orientation:landscape;margin:1.3cm}body{font-family:Calibri;font-size:9pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:3px;vertical-align:top}th{background:#a4c2f4}</style></head><body><h2 align="center">MATRIKS KEGIATAN HARIAN</h2><p>Nama Pegawai : ${esc(P.nama)}<br>Jabatan : ${esc(P.jabatan)}<br>Unit Kerja : ${esc(P.unit)}<br>Bulan : ${perName()}</p><table><tr>${H.map(x=>`<th>${x}</th>`).join("")}</tr><tr>${H.map((x,i)=>`<th>${i+1}</th>`).join("")}</tr>${rs}</table><br><table style="border:none;width:100%"><tr><td style="border:none;width:40%">Mengetahui,<br>${esc(P.kepjab||"Kepala Dinas DPMPTSP Kota Parepare")}<br><br><br><br><b><u>${esc(P.kepala||"")}</u></b><br>${esc(P.kepangkat||"")}<br>NIP. ${esc(P.kepnip||"")}</td><td style="border:none;width:20%"></td><td style="border:none;width:40%">Parepare, ${dim(cy(),cm())} ${MN[cm()]} ${cy()}<br>${esc(P.jabatan)}<br><br><br><br><b><u>${esc(P.nama)}</u></b><br>NIP. ${esc(P.nip||"")}</td></tr></table></body></html>`;
+ if(up===2)return h;
  if(up)return new Blob(["\ufeff",h],{type:"application/msword"});
  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff",h],{type:"application/msword"}));a.download="Matriks_Kegiatan_Harian_"+MN[cm()]+"_"+cy()+".doc";a.click()}catch(e){alert("Unduhan tidak tersedia di sini. Buka file ini di komputer atau GitHub Pages.")}}
 const isEmptyRow=r=>!r.f.some(x=>String(x).trim())&&!(r.fl&&r.fl.length);
@@ -420,9 +421,9 @@ function kDlg(post){const L=(DB.arsip&&DB.arsip[DB.cur])||[],nm=DB.profile.nama|
  h+=`<p>Folder kantor: <b>${GD.kid?esc(GD.kname||"(dari link)"):"belum dipilih"}</b></p><div class="bar"><button data-k="pick">Pilih folder kantor</button></div>`;
  const mf=GD.mon&&GD.mon[DB.cur],ok=GD.kid||mf,ed=!GD.kid||kEdit;
  h+=`<label class="tip" for="kln">${GD.kid?"Link folder Drive kantor":"Tempel link folder Drive kantor"}</label><div class="per"><input id="kln" value="${GD.kid?"https://drive.google.com/drive/folders/"+esc(GD.kid):""}" placeholder="https://drive.google.com/drive/folders/..." ${ed?"":"readonly"} style="flex:1;padding:6px 8px;min-width:0${ed?"":";background:#f3f4f6"}">${ed?'<button class="s" data-k="link">Simpan</button>'+(GD.kid?'<button class="s" data-k="cancel">Batal</button>':""):'<button class="s" data-k="edit">Ubah link kantor</button>'}</div>`;
-  h+=`<hr style="border:0;border-top:1px solid var(--line)"><p>Bulan tujuan: <b>${mf?esc(mf.name):"otomatis ("+esc(nm)+" / "+esc(perName())+")"}</b></p><div class="bar"><button data-k="mon">Pilih bulan tujuan (Januari - Desember)</button>${mf?'<button class="s" data-k="monoff">Pakai otomatis</button>':""}</div><p class="tip">Klik tombol di atas, lalu pilih folder bulan di dalam folder kantor.</p>`;
- h+=`<hr style="border:0;border-top:1px solid var(--line)"><div class="bar"><button data-k="pdf" ${ok?"":"disabled"}>Pilih file PDF hasil cetak…</button><button class="s" data-k="doc" ${ok?"":"disabled"}>Unggah versi Word (otomatis)</button></div>`;
- h+=`<p class="tip">Disimpan di: ${mf?"folder kantor / "+esc(mf.name)+" /":"folder kantor / "+esc(nm)+" / "+esc(perName())+" /"}</p><p id="kmsg" class="tip"></p>`;
+  h+=`<hr style="border:0;border-top:1px solid var(--line)"><p>Bulan tujuan: <b>${mf?esc(mf.name):"langsung ke folder kantor"}</b></p><div class="bar"><button data-k="mon">Pilih folder lain (opsional)</button>${mf?'<button class="s" data-k="monoff">Pakai folder kantor</button>':""}</div><p class="tip">Tidak wajib. Pakai tombol ini hanya kalau mau memilih folder lain di dalam folder kantor.</p>`;
+ h+=`<hr style="border:0;border-top:1px solid var(--line)"><div class="bar"><button data-k="pdfa" ${ok?"":"disabled"}>Unggah PDF matriks (otomatis)</button><button class="s" data-k="doc" ${ok?"":"disabled"}>Unggah Word (otomatis)</button><button class="s" data-k="pdf" ${ok?"":"disabled"}>Pilih file PDF sendiri…</button></div>`;
+ h+=`<p class="tip">Disimpan di: ${mf?"folder kantor / "+esc(mf.name):"langsung di folder kantor (tanpa subfolder)"}</p><p id="kmsg" class="tip"></p>`;
  if(L.length)h+="<b>Sudah tersimpan bulan ini</b>"+L.map((f,i)=>`<div><a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a> <button class="s" data-k="rm" data-i="${i}" style="padding:1px 8px;font-size:12px;color:#d33">Hapus</button></div>`).join("");
  h+=`<label class="tip" style="display:block;margin-top:8px"><input type="checkbox" id="kask" ${GD.ask!==false?"checked":""}> Tanyakan ini setelah cetak</label>`;
  $("kdb").innerHTML=h}
@@ -436,7 +437,7 @@ function kPicker0(par,ttl){return new Promise(async(ok,no)=>{try{await gAuth();
  if(window.gapi&&gapi.load)run();else{const sc=document.createElement("script");sc.src="https://apis.google.com/js/api.js";sc.onload=run;sc.onerror=()=>no(new Error("Gagal memuat Google Picker. Periksa koneksi internet."));document.head.appendChild(sc)}}catch(e){no(e)}})}
 async function kPick(){try{kMsg("Membuka pemilih folder…");const f=await kPicker();if(f){GD.kid=f.id;GD.kname=f.name;gsave();gFold={};kDlg();kMsg("Folder dipilih: "+f.name)}else kMsg("")}catch(x){kMsg(x.message,1)}}
 async function kUpload(file,retry){if(!GD.kid&&!(GD.mon&&GD.mon[DB.cur]))return kMsg("Pilih folder kantor dulu.",1);
- try{await gAuth();kMsg("Menyiapkan folder…");const mf=GD.mon&&GD.mon[DB.cur];let mon;if(mf)mon=mf.id;else{const per=await gFolder(DB.profile.nama||"Pegawai",GD.kid);mon=await gFolder(perName(),per)}
+ try{await gAuth();kMsg("Menyiapkan folder…");const mf=GD.mon&&GD.mon[DB.cur];const mon=mf?mf.id:GD.kid;
   kMsg("Mengunggah "+file.name+"…");const fd=new FormData();fd.append("metadata",new Blob([JSON.stringify({name:file.name,parents:[mon]})],{type:"application/json"}));fd.append("file",file);
   const d=await gApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink",{method:"POST",body:fd});
   const A=DB.arsip||(DB.arsip={});(A[DB.cur]||(A[DB.cur]=[])).push({n:d.name,u:d.webViewLink,t:Date.now()});save();kDlg();kMsg("Berhasil disimpan ke folder kantor.")}
@@ -446,9 +447,32 @@ async function kUpload(file,retry){if(!GD.kid&&!(GD.mon&&GD.mon[DB.cur]))return 
   else if(!retry&&/File not found|kode 404|kode 403/i.test(x.message)){kMsg("Aplikasi belum diberi izin ke folder itu. Pilih folder kantor di jendela berikut agar izinnya diberikan…",1);
    try{const f=await kPicker();if(f){GD.kid=f.id;GD.kname=f.name;gsave();return kUpload(file,1)}kMsg("Dibatalkan. Pilih folder kantor untuk memberi izin.",1)}catch(y){kMsg(y.message,1)}}
   else kMsg("Gagal: "+x.message,1)}}
+const ldJS=u=>new Promise((ok,no)=>{const sc=document.createElement("script");sc.src=u;sc.onload=ok;sc.onerror=()=>no(new Error("Gagal memuat pustaka PDF. Periksa koneksi internet."));document.head.appendChild(sc)});
+async function makePdf(){
+ if(!window.html2canvas)await ldJS("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+ if(!(window.jspdf&&window.jspdf.jsPDF))await ldJS("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+ const W=1245,h=word(2).replace("font-family:Calibri","font-family:Calibri,Carlito,Arial,sans-serif").replace("</style>","body{margin:0;padding:0;background:#fff}</style>");
+ const fr=document.createElement("iframe");fr.style.cssText="position:fixed;left:-99999px;top:0;width:"+W+"px;height:800px;border:0";document.body.appendChild(fr);
+ try{
+  await new Promise(r=>{fr.onload=r;fr.srcdoc=h});
+  const d=fr.contentDocument,b=d.body;fr.style.height=Math.max(b.scrollHeight,800)+"px";await new Promise(r=>setTimeout(r,150));
+  const total=b.scrollHeight,pw=335.6,ph=195.9,pageH=Math.floor(W*ph/pw),sc=2;
+  const bots=[...d.querySelectorAll("tr")].map(t=>Math.ceil(t.getBoundingClientRect().bottom)).filter(x=>x>0).sort((a,c)=>a-c);
+  const J=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:[355.6,215.9]});
+  let y=0,first=true;
+  while(y<total-1){
+   let e=total;if(total-y>pageH){const lim=y+pageH;let c=0;for(const x of bots)if(x<=lim&&x>y+40)c=x;e=c||lim}
+   const cv=await html2canvas(b,{scale:sc,x:0,y:y,width:W,height:e-y,windowWidth:W,windowHeight:total,backgroundColor:"#fff",logging:false});
+   if(!first)J.addPage([355.6,215.9],"landscape");first=false;
+   J.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",10,10,pw,(e-y)*pw/W);
+   y=e}
+  return new File([J.output("blob")],kName("pdf"),{type:"application/pdf"})
+ }finally{fr.remove()}}
+async function kPdfAuto(){if(!GD.kid&&!(GD.mon&&GD.mon[DB.cur]))return kMsg("Simpan link folder kantor dulu.",1);
+ try{await gAuth();kMsg("Membuat PDF matriks… mohon tunggu");const f=await makePdf();await kUpload(f)}catch(x){kMsg(x.message,1)}}
 const kName=ext=>{const d=new Date();return "Matriks Kegiatan Harian - "+(DB.profile.nama||"Pegawai")+" - "+perName()+" (dicetak "+p2(d.getDate())+"-"+p2(d.getMonth()+1)+"-"+d.getFullYear()+")."+ext};
 async function kMon(){try{kMsg("Membuka pemilih folder…");const f=await kPicker(GD.kid,"Pilih folder bulan (mis. "+perName().split(" ")[0]+")");if(f){(GD.mon||(GD.mon={}))[DB.cur]={id:f.id,name:f.name};gsave();kDlg();kMsg("Folder tujuan: "+f.name)}else kMsg("")}catch(x){kMsg(x.message,1)}}
-$("kdb").onclick=e=>{const k=e.target.dataset.k;if(k=="mon"){kMon();return}if(k=="monoff"){if(GD.mon)delete GD.mon[DB.cur];gsave();kDlg();kMsg("Kembali ke folder otomatis.");return}if(k=="edit"){kEdit=true;kDlg();const i=$("kln");i.focus();i.select();return}if(k=="cancel"){kEdit=false;kDlg();return}if(k=="rm"){const L=DB.arsip&&DB.arsip[DB.cur],i=+e.target.dataset.i;if(L&&L[i]&&confirm("Hapus link ini dari daftar?\n\n"+L[i].n+"\n\n(File di Google Drive tidak ikut terhapus.)")){L.splice(i,1);if(!L.length)delete DB.arsip[DB.cur];save();kDlg();kMsg("Link dihapus dari daftar.")}return}if(k=="pick")kPick();else if(k=="link"){const id=kParse($("kln").value);if(!id)return kMsg("Link folder tidak dikenali. Contoh: https://drive.google.com/drive/folders/XXXX",1);GD.kid=id;GD.kname="";gsave();gFold={};kEdit=false;kDlg();kMsg("Link folder disimpan.")}
+$("kdb").onclick=e=>{const k=e.target.dataset.k;if(k=="pdfa"){kPdfAuto();return}if(k=="mon"){kMon();return}if(k=="monoff"){if(GD.mon)delete GD.mon[DB.cur];gsave();kDlg();kMsg("Kembali ke folder otomatis.");return}if(k=="edit"){kEdit=true;kDlg();const i=$("kln");i.focus();i.select();return}if(k=="cancel"){kEdit=false;kDlg();return}if(k=="rm"){const L=DB.arsip&&DB.arsip[DB.cur],i=+e.target.dataset.i;if(L&&L[i]&&confirm("Hapus link ini dari daftar?\n\n"+L[i].n+"\n\n(File di Google Drive tidak ikut terhapus.)")){L.splice(i,1);if(!L.length)delete DB.arsip[DB.cur];save();kDlg();kMsg("Link dihapus dari daftar.")}return}if(k=="pick")kPick();else if(k=="link"){const id=kParse($("kln").value);if(!id)return kMsg("Link folder tidak dikenali. Contoh: https://drive.google.com/drive/folders/XXXX",1);GD.kid=id;GD.kname="";gsave();gFold={};kEdit=false;kDlg();kMsg("Link folder disimpan.")}
  else if(k=="pdf"){if(gTok&&Date.now()<gExp)$("kf").click();else{kMsg("Membuka login Google…");gAuth().then(()=>{kMsg("Login berhasil. Klik \"Pilih file PDF hasil cetak…\" sekali lagi.")}).catch(x=>kMsg(x.message,1))}}else if(k=="doc")kUpload(new File([word(1)],kName("doc"),{type:"application/msword"}))};
 $("kdb").onchange=e=>{if(e.target.id=="kask"){GD.ask=e.target.checked;gsave()}};
 $("kf").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>50*1048576)return kMsg("File terlalu besar (maksimal 50 MB).",1);kUpload(new File([f],kName("pdf"),{type:"application/pdf"}))};
