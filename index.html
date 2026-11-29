@@ -46,7 +46,7 @@ tr.nd td{border-top:2px solid var(--ac)}@media print{tr.nd td{border-top:2px sol
 @media print{col:nth-child(1){width:3.2%!important}col:nth-child(2){width:7.5%!important}col:nth-child(3){width:8%!important}col:nth-child(4){width:12.5%!important}col:nth-child(5){width:9%!important}col:nth-child(6){width:9.5%!important}col:nth-child(7){width:6.5%!important}col:nth-child(8){width:10.5%!important}col:nth-child(9){width:10%!important}col:nth-child(10){width:8.5%!important}col:nth-child(11){width:9.5%!important}col:nth-child(12){width:5.3%!important}}
 @media print{thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}}
 @media print{table{font-size:8pt}th{font-size:7.5pt}th,td{padding:2px 3px}h1{font-size:14pt}}
-</style></head><body><div id="gate" style="display:none;position:fixed;inset:0;z-index:99;background:var(--bg);align-items:center;justify-content:center;padding:16px"><div class="card" style="max-width:400px;width:100%;text-align:center"><h2 style="margin:0 0 10px">Matriks Kegiatan Harian</h2><div id="gb">Memuat…</div></div></div><div class="w">
+</style><style>#th th{position:sticky;top:0;z-index:4}#th tr:nth-child(2) th{top:var(--h1,34px)}@media(min-width:1280px){.tw{overflow-x:clip}}@media(max-width:1279px){.tw{overflow:auto;max-height:calc(100vh - 12px)}}@media print{#th th{position:static!important}.tw{max-height:none!important}}</style></head><body><div id="gate" style="display:none;position:fixed;inset:0;z-index:99;background:var(--bg);align-items:center;justify-content:center;padding:16px"><div class="card" style="max-width:400px;width:100%;text-align:center"><h2 style="margin:0 0 10px">Matriks Kegiatan Harian</h2><div id="gb">Memuat…</div></div></div><div class="w">
 <div class="noprint">
 <div class="g" id="kpi"></div><div class="card" id="jn" style="margin-top:10px"></div></div>
 <h1 style="margin-top:16px">MATRIKS KEGIATAN HARIAN</h1>
@@ -208,9 +208,11 @@ function rowHTML(r,i){const x=k=>r.ex.includes(k)?" ex":"";const A0=rows(),nd=i=
 <td class="c tm${x("j")}" data-c="j"><input type="time" value="${esc(tv(r.s))}"> s/d <input type="time" value="${esc(tv(r.e))}"><br><select class="pre"><option value="">Pilih cepat</option>${PRE.map(p=>`<option value="${p}">${p.replace(/:/g,".").replace("|"," - ")}</option>`).join("")}</select><span class="po">${esc(fmtTime(r))}</span></td>
 ${T(0)}${T(1)}${T(2)}${T(3,"c")}${T(4)}${T(5)}${T(6)}<td class="${x("7")}" data-c="7"><div class="bt" contenteditable>${esc(r.f[7])}</div><div class="fl">${flHTML(r)}</div><button class="s attb noprint" data-att="1">+ Lampirkan (Google Drive)</button></td>
 <td class="c${x("st")}" data-c="st"><select>${["","Selesai","Proses"].map(s=>`<option value="${s}"${r.st==s?" selected":""}>${s}</option>`).join("")}</select><span class="po">${esc(r.st)}</span></td>
-<td class="c noprint act">${r.d?`<button class="s" data-a="add" title="Tambah kegiatan pada tanggal ini (maksimal 8 per hari)">+ Kegiatan ${dn}/${MAXD}</button>`:""}<button class="s" data-a="ex" title="Buat isian contoh dari uraian baris ini">Isi contoh</button><button class="s" data-a="clr" title="Kosongkan isi baris (tanggal tetap)">Kosongkan</button><button class="d" data-a="del" title="Hapus baris">Hapus</button></td></tr>`}
+<td class="c noprint act">${r.d?`<button class="s" data-a="add" title="Tambah kegiatan pada tanggal ini (maksimal 8 per hari)">+ Kegiatan ${dn}/${MAXD}</button>`:""}<button class="s" data-a="insu" title="Sisipkan baris kosong DI ATAS baris ini">↑ Sisip</button><button class="s" data-a="insd" title="Sisipkan baris kosong DI BAWAH baris ini">↓ Sisip</button><button class="s" data-a="ex" title="Buat isian contoh dari uraian baris ini">Isi contoh</button><button class="s" data-a="clr" title="Kosongkan isi baris (tanggal tetap)">Kosongkan</button><button class="d" data-a="del" title="Hapus baris">Hapus</button></td></tr>`}
+window.addEventListener("resize",()=>{const r=$("th").rows[0];if(r)document.documentElement.style.setProperty("--h1",r.offsetHeight+"px")});
 function render(){setSel(null);const a=rows();$("per").value=perName();$("perTxt").textContent=perName();$("ttdTgl").textContent="Parepare, "+dim(cy(),cm())+" "+MN[cm()]+" "+cy();
  $("th").innerHTML="<tr>"+H.map(h=>`<th>${h.replace(/\//g,"/\u200b")}</th>`).join("")+'<th class="noprint">AKSI</th></tr><tr>'+H.map((h,i)=>`<th style="font-weight:400;font-size:10px">${i+1}</th>`).join("")+'<th class="noprint"></th></tr>';
+ document.documentElement.style.setProperty("--h1",$("th").rows[0].offsetHeight+"px");
  $("tb").innerHTML=a.length?a.map(rowHTML).join(""):`<tr><td colspan="13" class="emp">Belum ada data untuk ${perName()}. Klik <b>+ Tambah baris</b> atau <b>Buat baris semua hari kerja</b>.</td></tr>`;
  chips();stats()}
 /* ---------- event tabel ---------- */
@@ -231,6 +233,7 @@ tb.addEventListener("change",e=>{const el=e.target,td=el.closest("td[data-c]");i
  else if(td.dataset.c=="st"){r.st=el.value;r.ex=r.ex.filter(x=>x!="st");td.classList.remove("ex");td.querySelector(".po").textContent=r.st}
  save();stats()});
 tb.addEventListener("click",e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.closest("tr").dataset.r;
+ if(a=="insu"||a=="insd"){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();const A=R(),ref=A[i],at=a=="insu"?i:i+1;A.splice(at,0,blank(ref.s,ref.e));save();render();const c=tb.querySelector(`tr[data-r="${at}"] [data-c="d"]`);if(c){c.focus();c.scrollIntoView({block:"center"})}toast("Baris kosong disisipkan (baris "+(at+1)+"). Isi tanggal dan uraiannya.");return}
  if(a=="add")return addAt(i);
  if(a=="ex"){const r=R()[i];if(!r.f[0].trim())return toast("Isi kolom Uraian Kegiatan dulu.");applyRow(r);render();toast("Isian contoh dibuat dari uraian (warna kuning).");return}
  if(a=="del")destroy("Baris "+(i+1)+" dihapus.",()=>R().splice(i,1));
