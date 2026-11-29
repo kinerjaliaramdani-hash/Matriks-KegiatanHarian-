@@ -427,7 +427,8 @@ function kDlg(post){const L=(DB.arsip&&DB.arsip[DB.cur])||[],nm=DB.profile.nama|
  h+=`<label class="tip" style="display:block;margin-top:8px"><input type="checkbox" id="kask" ${GD.ask!==false?"checked":""}> Tanyakan ini setelah cetak</label>`;
  $("kdb").innerHTML=h}
 function openK(post){kEdit=false;kDlg(post);if(!$("kdlg").open)$("kdlg").showModal()}
-function kPicker(par,ttl){return new Promise(async(ok,no)=>{try{await gAuth();
+function kPicker(par,ttl){const d=$("kdlg"),was=d.open;if(was)d.close();const back=()=>{if(was&&!d.open){kDlg();d.showModal()}};return kPicker0(par,ttl).then(r=>{back();return r},e=>{back();throw e})}
+function kPicker0(par,ttl){return new Promise(async(ok,no)=>{try{await gAuth();
  const build=()=>{const g=google.picker,mk=()=>new g.DocsView(g.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setMimeTypes("application/vnd.google-apps.folder");
   new g.PickerBuilder().setAppId(String(GD.cid).split("-")[0]).setOAuthToken(gTok).setDeveloperKey(APP_CFG.pickerKey||APP_CFG.firebase.apiKey).addView(par?mk().setParent(par):mk()).addView(mk().setOwnedByMe(false)).addView(mk().setEnableDrives(true)).enableFeature(g.Feature.SUPPORT_DRIVES).setTitle(ttl||"Pilih folder Drive kantor").setLocale("id")
    .setCallback(d=>{const a=d[g.Response.ACTION];if(a==g.Action.PICKED){const f=d[g.Response.DOCUMENTS][0];ok({id:f[g.Document.ID],name:f[g.Document.NAME]})}else if(a==g.Action.CANCEL)ok(null)}).build().setVisible(true)};
