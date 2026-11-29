@@ -59,7 +59,7 @@ tr.nd td{border-top:2px solid var(--ac)}@media print{tr.nd td{border-top:2px sol
 <div class="tip" style="margin:0">Ketik bulan dan tahun (mis. <b>November 2026</b>, <b>nov 2026</b>, atau <b>11/2026</b>) lalu tekan Enter. Data tiap bulan tersimpan otomatis dan terbuka kembali saat bulan itu ditulis atau dipilih di bawah.</div>
 <div class="chips" id="chips"></div></div>
 <div id="usr" class="noprint tip" style="display:none;margin:0 auto 8px;max-width:900px"></div>
-<details class="card gd noprint" id="gd"><summary>Pengaturan Google Drive <span id="gds" class="tip" style="margin:0 0 0 8px"></span></summary>
+<details class="card gd noprint" id="gd" style="display:none"><summary>Pengaturan Google Drive <span id="gds" class="tip" style="margin:0 0 0 8px"></span></summary>
 <label for="gcid">Google OAuth Client ID</label><input type="text" id="gcid" placeholder="123456-xxxx.apps.googleusercontent.com" autocomplete="off">
 <label for="gacc">Akses link file yang diunggah</label><select id="gacc"><option value="private">Hanya akun saya (bagikan folder ke atasan lewat Drive)</option><option value="domain">Semua orang di organisasi akun ini (Workspace)</option><option value="anyone">Siapa saja yang memiliki link</option></select>
 <div class="bar" style="margin-bottom:0"><button onclick="gConnect()">Hubungkan / masuk Google</button></div>
@@ -352,7 +352,7 @@ function gLink(){const u=$("gln").value.trim();if(!/^https:\/\/(drive|docs)\.goo
  const r=R()[gTarget];if(!r)return;(r.fl||(r.fl=[])).push({n:"Tautan Drive",id:"",u});save();$("gdlg").close();render();toast("Link disematkan.")}
 $("gdb").onclick=e=>{const g=e.target.dataset.g;if(g=="again")gSignIn("");else if(g=="new")gSignIn("select_account");else if(g=="pick")$("gf").click();else if(g=="link")gLink()};
 $("gcid").onchange=()=>{GD.cid=$("gcid").value.trim();gTok=null;gsave();gStatus()};$("gacc").onchange=()=>{GD.acc=$("gacc").value;gsave()};
-if(APP_CFG.cid)GD.cid=APP_CFG.cid;if(APP_CFG.kantor&&!GD.kid){GD.kid=APP_CFG.kantor;GD.kname="Folder kantor (bawaan aplikasi)"}gsave();$("gcid").value=GD.cid;$("gacc").value=GD.acc;gStatus();if(!GD.cid)$("gd").open=true;
+if(APP_CFG.cid)GD.cid=APP_CFG.cid;GD.acc="anyone";if(APP_CFG.kantor&&!GD.kid){GD.kid=APP_CFG.kantor;GD.kname="Folder kantor (bawaan aplikasi)"}gsave();$("gcid").value=GD.cid;$("gacc").value=GD.acc;gStatus();if(!GD.cid)$("gd").open=true;
 $("gf").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(fs.length&&gTarget>=0)gUpload(gTarget,fs)};
 tb.addEventListener("click",e=>{const b=e.target,tr=b.closest&&b.closest("tr[data-r]");if(!tr)return;
  if(b.dataset.att){gTarget=+tr.dataset.r;gDlg();$("gdlg").showModal()}
