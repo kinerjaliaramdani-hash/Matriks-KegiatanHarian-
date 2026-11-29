@@ -416,7 +416,7 @@ function kDlg(post){const L=(DB.arsip&&DB.arsip[DB.cur])||[],nm=DB.profile.nama|
  h+=`<label class="tip" for="kln">Atau tempel link folder Drive kantor</label><div class="per"><input id="kln" value="${GD.kid?"https://drive.google.com/drive/folders/"+esc(GD.kid):""}" placeholder="https://drive.google.com/drive/folders/..." style="flex:1;padding:6px 8px;min-width:0"><button class="s" data-k="link">Simpan link</button></div>`;
  h+=`<hr style="border:0;border-top:1px solid var(--line)"><div class="bar"><button data-k="pdf" ${GD.kid?"":"disabled"}>Pilih file PDF hasil cetak…</button><button class="s" data-k="doc" ${GD.kid?"":"disabled"}>Unggah versi Word (otomatis)</button></div>`;
  h+=`<p class="tip">Disimpan di: folder kantor / ${esc(nm)} / ${esc(perName())} /</p><p id="kmsg" class="tip"></p>`;
- if(L.length)h+="<b>Sudah tersimpan bulan ini</b>"+L.map(f=>`<div><a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a></div>`).join("");
+ if(L.length)h+="<b>Sudah tersimpan bulan ini</b>"+L.map((f,i)=>`<div><a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a> <button class="s" data-k="rm" data-i="${i}" style="padding:1px 8px;font-size:12px;color:#d33">Hapus</button></div>`).join("");
  h+=`<label class="tip" style="display:block;margin-top:8px"><input type="checkbox" id="kask" ${GD.ask!==false?"checked":""}> Tanyakan ini setelah cetak</label>`;
  $("kdb").innerHTML=h}
 function openK(post){kDlg(post);if(!$("kdlg").open)$("kdlg").showModal()}
@@ -437,7 +437,7 @@ async function kUpload(file,retry){if(!GD.kid)return kMsg("Pilih folder kantor d
    try{const f=await kPicker();if(f){GD.kid=f.id;GD.kname=f.name;gsave();return kUpload(file,1)}kMsg("Dibatalkan. Pilih folder kantor untuk memberi izin.",1)}catch(y){kMsg(y.message,1)}}
   else kMsg("Gagal: "+x.message,1)}}
 const kName=ext=>{const d=new Date();return "Matriks Kegiatan Harian - "+(DB.profile.nama||"Pegawai")+" - "+perName()+" (dicetak "+p2(d.getDate())+"-"+p2(d.getMonth()+1)+"-"+d.getFullYear()+")."+ext};
-$("kdb").onclick=e=>{const k=e.target.dataset.k;if(k=="pick")kPick();else if(k=="link"){const id=kParse($("kln").value);if(!id)return kMsg("Link folder tidak dikenali. Contoh: https://drive.google.com/drive/folders/XXXX",1);GD.kid=id;GD.kname="";gsave();gFold={};kDlg();kMsg("Link folder disimpan.")}
+$("kdb").onclick=e=>{const k=e.target.dataset.k;if(k=="rm"){const L=DB.arsip&&DB.arsip[DB.cur],i=+e.target.dataset.i;if(L&&L[i]&&confirm("Hapus link ini dari daftar?\n\n"+L[i].n+"\n\n(File di Google Drive tidak ikut terhapus.)")){L.splice(i,1);if(!L.length)delete DB.arsip[DB.cur];save();kDlg();kMsg("Link dihapus dari daftar.")}return}if(k=="pick")kPick();else if(k=="link"){const id=kParse($("kln").value);if(!id)return kMsg("Link folder tidak dikenali. Contoh: https://drive.google.com/drive/folders/XXXX",1);GD.kid=id;GD.kname="";gsave();gFold={};kDlg();kMsg("Link folder disimpan.")}
  else if(k=="pdf")$("kf").click();else if(k=="doc")kUpload(new File([word(1)],kName("doc"),{type:"application/msword"}))};
 $("kdb").onchange=e=>{if(e.target.id=="kask"){GD.ask=e.target.checked;gsave()}};
 $("kf").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>50*1048576)return kMsg("File terlalu besar (maksimal 50 MB).",1);kUpload(new File([f],kName("pdf"),{type:"application/pdf"}))};
