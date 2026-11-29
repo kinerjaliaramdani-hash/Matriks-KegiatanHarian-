@@ -473,13 +473,14 @@ async function makePdf(){
   const d=fr.contentDocument,b=d.body;fr.style.height=Math.max(b.scrollHeight,800)+"px";await new Promise(r=>setTimeout(r,150));
   const total=b.scrollHeight,pw=335.6,ph=195.9,pageH=Math.floor(W*ph/pw),sc=2;
   const bots=[...d.querySelectorAll("tr")].map(t=>Math.ceil(t.getBoundingClientRect().bottom)).filter(x=>x>0).sort((a,c)=>a-c);
-  const J=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:[355.6,215.9]});
+  const J=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:[355.6,215.9]}),K=pw/W,links=[...d.querySelectorAll("a[href]")].flatMap(a=>[...a.getClientRects()].filter(r=>r.width>1).map(r=>({u:a.href,x:r.left,t:r.top,w:r.width,h:r.height})));
   let y=0,first=true;
   while(y<total-1){
    let e=total;if(total-y>pageH){const lim=y+pageH;let c=0;for(const x of bots)if(x<=lim&&x>y+40)c=x;e=c||lim}
    const cv=await html2canvas(b,{scale:sc,x:0,y:y,width:W,height:e-y,windowWidth:W,windowHeight:total,backgroundColor:"#fff",logging:false});
    if(!first)J.addPage([355.6,215.9],"landscape");first=false;
    J.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",10,10,pw,(e-y)*pw/W);
+   links.filter(l=>l.t>=y-1&&l.t<e).forEach(l=>J.link(10+l.x*K,10+(l.t-y)*K,l.w*K,l.h*K,{url:l.u}));
    y=e}
   return new File([J.output("blob")],kName("pdf"),{type:"application/pdf"})
  }finally{fr.remove()}}
