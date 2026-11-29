@@ -418,11 +418,10 @@ function kDlg(post){const L=(DB.arsip&&DB.arsip[DB.cur])||[],nm=DB.profile.nama|
  let h=`<b>Simpan bukti kegiatan ${esc(perName())} ke Drive kantor</b>`;
  if(post)h+='<p class="tip">Sudah mencetak atau menyimpan PDF? Simpan salinannya sebagai bukti kegiatan bulan ini.</p>';
  h+=`<p>Folder kantor: <b>${GD.kid?esc(GD.kname||"(dari link)"):"belum dipilih"}</b></p><div class="bar"><button data-k="pick">Pilih folder kantor</button></div>`;
- const ed=!GD.kid||kEdit;
+ const mf=GD.mon&&GD.mon[DB.cur],ok=GD.kid||mf,ed=!GD.kid||kEdit;
  h+=`<label class="tip" for="kln">${GD.kid?"Link folder Drive kantor":"Tempel link folder Drive kantor"}</label><div class="per"><input id="kln" value="${GD.kid?"https://drive.google.com/drive/folders/"+esc(GD.kid):""}" placeholder="https://drive.google.com/drive/folders/..." ${ed?"":"readonly"} style="flex:1;padding:6px 8px;min-width:0${ed?"":";background:#f3f4f6"}">${ed?'<button class="s" data-k="link">Simpan</button>'+(GD.kid?'<button class="s" data-k="cancel">Batal</button>':""):'<button class="s" data-k="edit">Ubah link kantor</button>'}</div>`;
- const mf=GD.mon&&GD.mon[DB.cur];
- h+=`<hr style="border:0;border-top:1px solid var(--line)"><p>Folder tujuan bulan ini: <b>${mf?esc(mf.name):"otomatis ("+esc(nm)+" / "+esc(perName())+")"}</b></p><div class="bar"><button class="s" data-k="mon" ${GD.kid?"":"disabled"}>Pilih folder bulan (Januari - Desember)</button>${mf?'<button class="s" data-k="monoff">Pakai otomatis</button>':""}</div>`;
- h+=`<hr style="border:0;border-top:1px solid var(--line)"><div class="bar"><button data-k="pdf" ${GD.kid?"":"disabled"}>Pilih file PDF hasil cetak…</button><button class="s" data-k="doc" ${GD.kid?"":"disabled"}>Unggah versi Word (otomatis)</button></div>`;
+  h+=`<hr style="border:0;border-top:1px solid var(--line)"><p>Bulan tujuan: <b>${mf?esc(mf.name):"otomatis ("+esc(nm)+" / "+esc(perName())+")"}</b></p><div class="bar"><button data-k="mon">Pilih bulan tujuan (Januari - Desember)</button>${mf?'<button class="s" data-k="monoff">Pakai otomatis</button>':""}</div><p class="tip">Klik tombol di atas, lalu pilih folder bulan di dalam folder kantor.</p>`;
+ h+=`<hr style="border:0;border-top:1px solid var(--line)"><div class="bar"><button data-k="pdf" ${ok?"":"disabled"}>Pilih file PDF hasil cetak…</button><button class="s" data-k="doc" ${ok?"":"disabled"}>Unggah versi Word (otomatis)</button></div>`;
  h+=`<p class="tip">Disimpan di: ${mf?"folder kantor / "+esc(mf.name)+" /":"folder kantor / "+esc(nm)+" / "+esc(perName())+" /"}</p><p id="kmsg" class="tip"></p>`;
  if(L.length)h+="<b>Sudah tersimpan bulan ini</b>"+L.map((f,i)=>`<div><a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a> <button class="s" data-k="rm" data-i="${i}" style="padding:1px 8px;font-size:12px;color:#d33">Hapus</button></div>`).join("");
  h+=`<label class="tip" style="display:block;margin-top:8px"><input type="checkbox" id="kask" ${GD.ask!==false?"checked":""}> Tanyakan ini setelah cetak</label>`;
@@ -435,7 +434,7 @@ function kPicker(par,ttl){return new Promise(async(ok,no)=>{try{await gAuth();
  const run=()=>gapi.load("picker",{callback:build,onerror:()=>no(new Error("Gagal memuat pemilih folder Google."))});
  if(window.gapi&&gapi.load)run();else{const sc=document.createElement("script");sc.src="https://apis.google.com/js/api.js";sc.onload=run;sc.onerror=()=>no(new Error("Gagal memuat Google Picker. Periksa koneksi internet."));document.head.appendChild(sc)}}catch(e){no(e)}})}
 async function kPick(){try{kMsg("Membuka pemilih folder…");const f=await kPicker();if(f){GD.kid=f.id;GD.kname=f.name;gsave();gFold={};kDlg();kMsg("Folder dipilih: "+f.name)}else kMsg("")}catch(x){kMsg(x.message,1)}}
-async function kUpload(file,retry){if(!GD.kid)return kMsg("Pilih folder kantor dulu.",1);
+async function kUpload(file,retry){if(!GD.kid&&!(GD.mon&&GD.mon[DB.cur]))return kMsg("Pilih folder kantor dulu.",1);
  try{await gAuth();kMsg("Menyiapkan folder…");const mf=GD.mon&&GD.mon[DB.cur];let mon;if(mf)mon=mf.id;else{const per=await gFolder(DB.profile.nama||"Pegawai",GD.kid);mon=await gFolder(perName(),per)}
   kMsg("Mengunggah "+file.name+"…");const fd=new FormData();fd.append("metadata",new Blob([JSON.stringify({name:file.name,parents:[mon]})],{type:"application/json"}));fd.append("file",file);
   const d=await gApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink",{method:"POST",body:fd});
