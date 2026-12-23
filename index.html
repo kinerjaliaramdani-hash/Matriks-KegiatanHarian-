@@ -400,6 +400,14 @@ tb.addEventListener("click",e=>{const b=e.target,tr=b.closest&&b.closest("tr[dat
 /* ---------- login & persetujuan admin (Firebase) ---------- */
 let cu=null,cOK=false,cT=0,fs=null,au=null,cUn=null,cAn=null,aList=[];
 const isAdm=u=>!!(u&&u.email&&u.emailVerified&&APP_CFG.admin&&u.email.toLowerCase()==APP_CFG.admin.toLowerCase());
+/* ---------- kunci kirim ke Drive kantor (diatur admin) ---------- */
+let kLock=false;
+const kLocked=()=>kLock&&!isAdm(cu),KL="Pengiriman ke Drive kantor sedang dikunci oleh admin.";
+function kSetLock(v){kLock=!!v;const x=kLocked(),b=document.querySelector('button[onclick="openK()"]');
+ if(b){b.disabled=x;b.textContent=x?"Kirim ke Drive dikunci admin":"Simpan bukti ke Drive kantor";b.title=x?KL:""}
+ if(x&&$("kdlg").open){$("kdlg").close();toast(KL)}}
+/* cek ulang ke server tepat sebelum mengirim */
+async function kCheck(){if(cu&&!isAdm(cu)){const d=await fs.collection("pegawai").doc(cu.uid).get({source:"server"});kSetLock(d.data()&&d.data().kunci)}if(kLocked())throw new Error(KL)}
 function gView(st,m){const g=$("gate"),b=$("gb");g.style.display="flex";const out='<p><button data-k="out" class="s">Keluar</button></p>';
  b.innerHTML=st=="load"?"Memuat…":st=="out"?'<p>Masuk dengan akun Google Anda. Akses aplikasi perlu disetujui admin.</p><p><button data-k="in">Masuk dengan Google</button></p><p class="tip" id="gse" style="color:#d33">'+esc(m||"")+"</p>"
  :st=="wait"?"<p>Halo <b>"+esc(m.displayName||m.email)+"</b>.<br>Permintaan akses Anda sudah dikirim dan <b>menunggu persetujuan admin</b>. Halaman ini otomatis terbuka setelah disetujui.</p>"+out
@@ -417,16 +425,16 @@ async function cloudSync(u){const sn=await fs.collection("data").doc(u.uid).get(
  localStorage.setItem("matriks-uid",u.uid);cOK=true;loadMeta();render()}
 function bar(u){const b=$("usr");b.style.display="block";const n=aList.filter(x=>x.status=="menunggu").length;
  b.innerHTML="Masuk sebagai <b>"+esc(u.email)+"</b> · <a href='#' data-k='out'>Keluar</a>"+(isAdm(u)?" · <a href='#' data-k='adm'>Panel admin"+(n?" ("+n+" menunggu)":"")+"</a>":"")}
-function admView(){$("adb").innerHTML="<b>Pegawai</b><table style='min-width:0;width:100%;margin-top:8px'>"+(aList.map(x=>isAdmRow(x)?"<tr><td>"+esc(x.nama||"")+"<br><span class='tip'>"+esc(x.email)+"</span></td><td>admin</td><td><span class='tip'>Admin utama (tidak dapat ditolak atau dihapus)</span></td></tr>":"<tr><td>"+esc(x.nama||"")+"<br><span class='tip'>"+esc(x.email)+"</span></td><td>"+esc(x.status)+"</td><td>"+(x.status!="disetujui"?"<button data-a='disetujui' data-id='"+x.id+"'>Setujui</button> ":"")+(x.status!="ditolak"?"<button class='s' data-a='ditolak' data-id='"+x.id+"'>Tolak</button> ":"")+"<button class='s' data-a='del' data-id='"+x.id+"'>Hapus</button></td></tr>").join("")||"<tr><td>Belum ada pegawai.</td></tr>")+"</table>"}
+function admView(){$("adb").innerHTML="<b>Pegawai</b><div class='bar' style='margin-top:8px'><button class='s' data-a='kunciall'>Kunci kirim semua pegawai</button><button class='s' data-a='bukaall'>Buka kunci semua</button></div><table style='min-width:0;width:100%;margin-top:8px'>"+(aList.map(x=>isAdmRow(x)?"<tr><td>"+esc(x.nama||"")+"<br><span class='tip'>"+esc(x.email)+"</span></td><td>admin</td><td><span class='tip'>Admin utama (tidak dapat ditolak atau dihapus)</span></td></tr>":"<tr><td>"+esc(x.nama||"")+"<br><span class='tip'>"+esc(x.email)+"</span></td><td>"+esc(x.status)+"</td><td>"+(x.status!="disetujui"?"<button data-a='disetujui' data-id='"+x.id+"'>Setujui</button> ":"")+(x.status!="ditolak"?"<button class='s' data-a='ditolak' data-id='"+x.id+"'>Tolak</button> ":"")+"<button class='s' data-a='del' data-id='"+x.id+"'>Hapus</button> <button class='s' data-a='"+(x.kunci?"buka":"kunci")+"' data-id='"+x.id+"'>"+(x.kunci?"Buka kunci kirim":"Kunci kirim")+"</button></td></tr>").join("")||"<tr><td>Belum ada pegawai.</td></tr>")+"</table>"}
 const isAdmRow=x=>!!(APP_CFG.admin&&x&&x.email&&x.email.toLowerCase()==APP_CFG.admin.toLowerCase());
-$("adb").onclick=async e=>{const a=e.target.dataset.a,id=e.target.dataset.id;if(!a)return;if(isAdmRow(aList.find(z=>z.id==id)))return alert("Akun admin tidak dapat diubah.");try{if(a=="del"){if(confirm("Hapus pegawai ini dari daftar?"))await fs.collection("pegawai").doc(id).delete()}else await fs.collection("pegawai").doc(id).update({status:a})}catch(x){alert("Gagal: "+x.message)}};
+$("adb").onclick=async e=>{const a=e.target.dataset.a,id=e.target.dataset.id;if(!a)return;if(a=="kunciall"||a=="bukaall"){try{const w=fs.batch();aList.filter(z=>!isAdmRow(z)).forEach(z=>w.update(fs.collection("pegawai").doc(z.id),{kunci:a=="kunciall"}));await w.commit()}catch(x){alert("Gagal: "+x.message)}return}if(isAdmRow(aList.find(z=>z.id==id)))return alert("Akun admin tidak dapat diubah.");try{if(a=="del"){if(confirm("Hapus pegawai ini dari daftar?"))await fs.collection("pegawai").doc(id).delete()}else await fs.collection("pegawai").doc(id).update(a=="kunci"||a=="buka"?{kunci:a=="kunci"}:{status:a})}catch(x){alert("Gagal: "+x.message)}};
 $("usr").onclick=e=>{const k=e.target.dataset.k;if(!k)return;e.preventDefault();if(k=="out")cLogout();else if(k=="adm"){admView();$("adlg").showModal()}};
 function initFb(){firebase.initializeApp(APP_CFG.firebase);au=firebase.auth();fs=firebase.firestore();
  au.onAuthStateChanged(async u=>{cu=u;cOK=false;if(cUn)cUn();if(cAn)cAn();$("usr").style.display="none";if(!u)return gView("out");gView("load");
   const ref=fs.collection("pegawai").doc(u.uid);
   try{if(!(await ref.get()).exists)await ref.set({email:u.email,nama:u.displayName||"",status:isAdm(u)?"disetujui":"menunggu",dibuat:Date.now()})}catch(x){return gView("err","Tidak bisa terhubung ke server: "+x.message)}
   if(isAdm(u))cAn=fs.collection("pegawai").orderBy("dibuat").onSnapshot(q=>{aList=q.docs.map(d=>Object.assign({id:d.id},d.data()));if(cOK)bar(u);if($("adlg").open)admView()});
-  let busy=false;cUn=ref.onSnapshot(async d=>{const st=d.data()&&d.data().status;
+  let busy=false;cUn=ref.onSnapshot(async d=>{const st=d.data()&&d.data().status;kSetLock(d.data()&&d.data().kunci);
    if(st=="disetujui"){if(cOK||busy)return;busy=true;try{await cloudSync(u)}catch(x){busy=false;return gView("err","Gagal memuat data: "+x.message)}$("gate").style.display="none";bar(u)}
    else{cOK=false;gView(st=="ditolak"?"no":"wait",u)}},x=>gView("err",x.message))})}
 (async()=>{if(!APP_CFG.firebase.apiKey)return;gView("load");
@@ -460,7 +468,7 @@ function kDlg(post){const L=(DB.arsip&&DB.arsip[DB.cur])||[];
  if(L.length)h+="<b>Sudah tersimpan bulan ini</b>"+L.map((f,i)=>`<div><a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a> <button class="s" data-k="rm" data-i="${i}" style="padding:1px 8px;font-size:12px;color:#d33">Hapus</button></div>`).join("");
  h+=`<label class="tip" style="display:block;margin-top:8px"><input type="checkbox" id="kask" ${GD.ask!==false?"checked":""}> Tanyakan ini setelah cetak</label>`;
  $("kdb").innerHTML=h}
-function openK(post){kEdit=false;kDlg(post);if(!$("kdlg").open)$("kdlg").showModal()}
+function openK(post){if(kLocked())return toast(KL);kEdit=false;kDlg(post);if(!$("kdlg").open)$("kdlg").showModal()}
 function kPicker(par,ttl){const d=$("kdlg"),was=d.open;if(was)d.close();const back=()=>{if(was&&!d.open){kDlg();d.showModal()}};return kPicker0(par,ttl).then(r=>{back();return r},e=>{back();throw e})}
 function kPicker0(par,ttl){return new Promise(async(ok,no)=>{try{await gAuth();
  const build=()=>{const g=google.picker,mk=()=>new g.DocsView(g.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setMimeTypes("application/vnd.google-apps.folder");
@@ -470,7 +478,7 @@ function kPicker0(par,ttl){return new Promise(async(ok,no)=>{try{await gAuth();
  if(window.gapi&&gapi.load)run();else{const sc=document.createElement("script");sc.src="https://apis.google.com/js/api.js";sc.onload=run;sc.onerror=()=>no(new Error("Gagal memuat Google Picker. Periksa koneksi internet."));document.head.appendChild(sc)}}catch(e){no(e)}})}
 async function kPick(){try{kMsg("Membuka pemilih folder…");const f=await kPicker();if(f){GD.kid=f.id;GD.kname=f.name;gsave();DB.profile.kantor=f.id;save();gFold={};kDlg();kMsg("Folder dipilih: "+f.name)}else kMsg("")}catch(x){kMsg(x.message,1)}}
 async function kUpload(file,retry){if(!GD.kid&&!(GD.mon&&GD.mon[DB.cur]))return kMsg("Pilih folder kantor dulu.",1);
- try{await gAuth();kMsg("Menyiapkan folder…");const mf=GD.mon&&GD.mon[DB.cur];const mon=mf?mf.id:GD.kid;
+ try{await kCheck();await gAuth();kMsg("Menyiapkan folder…");const mf=GD.mon&&GD.mon[DB.cur];const mon=mf?mf.id:GD.kid;
   kMsg("Mengunggah "+file.name+"…");const fd=new FormData();fd.append("metadata",new Blob([JSON.stringify({name:file.name,parents:[mon]})],{type:"application/json"}));fd.append("file",file);
   const d=await gApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink",{method:"POST",body:fd});
   const A=DB.arsip||(DB.arsip={});(A[DB.cur]||(A[DB.cur]=[])).push({n:d.name,u:d.webViewLink,t:Date.now()});save();kDlg();kMsg("Berhasil disimpan ke folder "+(mf?mf.name:"kantor")+".")}
@@ -517,7 +525,7 @@ async function makePdf(){
   return new File([J.output("blob")],kName("pdf"),{type:"application/pdf"})
  }finally{fr.remove()}}
 async function kSend(kind){if(!GD.kid)return kMsg("Simpan link folder kantor dulu.",1);
- try{await gAuth();kMsg("Pilih folder bulan di jendela Google…");const f=await kPicker(GD.kid,"Pilih folder bulan tujuan ("+perName().split(" ")[0]+")");
+ try{await kCheck();await gAuth();kMsg("Pilih folder bulan di jendela Google…");const f=await kPicker(GD.kid,"Pilih folder bulan tujuan ("+perName().split(" ")[0]+")");
   if(!f){kMsg("Dibatalkan. Tidak ada yang dikirim.");return}
   (GD.mon||(GD.mon={}))[DB.cur]={id:f.id,name:f.name};gsave();kMsg("Membuat dokumen… mohon tunggu");
   const file=kind=="pdf"?await makePdf():new File([word(1)],kName("doc"),{type:"application/msword"});await kUpload(file)}catch(x){kMsg(x.message,1)}}
@@ -529,7 +537,7 @@ $("kdb").onclick=e=>{const k=e.target.dataset.k;if(k=="pdfa"){kSend("pdf");retur
  else if(k=="pdf"){if(gTok&&Date.now()<gExp)$("kf").click();else{kMsg("Membuka login Google…");gAuth().then(()=>{kMsg("Login berhasil. Klik \"Pilih file PDF hasil cetak…\" sekali lagi.")}).catch(x=>kMsg(x.message,1))}}else if(k=="doc")kUpload(new File([word(1)],kName("doc"),{type:"application/msword"}))};
 $("kdb").onchange=e=>{if(e.target.id=="kask"){GD.ask=e.target.checked;gsave()}};
 $("kf").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>50*1048576)return kMsg("File terlalu besar (maksimal 50 MB).",1);kUpload(new File([f],kName("pdf"),{type:"application/pdf"}))};
-window.addEventListener("afterprint",()=>{if(GD.cid&&GD.ask!==false&&rows().length&&!$("kdlg").open)openK(1)});
+window.addEventListener("afterprint",()=>{if(!kLocked()&&GD.cid&&GD.ask!==false&&rows().length&&!$("kdlg").open)openK(1)});
 /* ---------- blok sel & hapus isi ---------- */
 const CK=["d","j","0","1","2","3","4","5","6","7","st"];let sel=null,drag=null,anchorR=null;
 const blurAll=()=>{getSelection().removeAllRanges();const x=document.activeElement;if(x&&x!==document.body&&x.blur)x.blur()};
