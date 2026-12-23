@@ -343,8 +343,23 @@ async function mFold(id,k,day,dn){const M=DB.mf||(DB.mf={});let e=M[k];if(!e||e.
  if(day)(e.d||(e.d={}))[dn]=day;
  if(!e.s&&(GD.acc=="anyone"||GD.acc=="domain")){try{await gShare(id);e.s=1}catch(x){toast("Folder bulan ini belum bisa dibagikan: "+x.message)}}
  save();mflRender()}
+async function mSync(){const k=DB.cur,ids=[...new Set(R().flatMap(r=>(r.fl||[]).map(f=>f.id).filter(Boolean)))].slice(0,40);
+ if(!ids.length)return toast("Belum ada dokumen yang diunggah bulan ini.");
+ try{await gAuth();toast("Mencari folder dari dokumen yang sudah diunggah…");
+  const info=async id=>{try{return await gApi("https://www.googleapis.com/drive/v3/files/"+id+"?fields=id,name,parents&supportsAllDrives=true")}catch(x){return null}},par=new Set();
+  for(const id of ids){const f=await info(id);if(f&&f.parents&&f.parents[0])par.add(f.parents[0])}
+  if(!par.size)return toast("Dokumen lama tidak bisa dibaca aplikasi ini. Unggah ulang satu dokumen agar link folder terbentuk.");
+  let mon=null;const d={};
+  for(const pid of par){const p=await info(pid);if(!p)continue;
+   if(/^(tgl-\d+|tanpa-tanggal)$/.test(p.name)){d[p.name]=p.id;if(!mon&&p.parents&&p.parents[0])mon=p.parents[0]}else if(!mon)mon=p.id}
+  if(!mon)return toast("Folder bulan tidak ditemukan. Unggah ulang satu dokumen agar link folder terbentuk.");
+  const M=DB.mf||(DB.mf={});if(!M[k]||M[k].id!==mon)M[k]={id:mon,u:"https://drive.google.com/drive/folders/"+mon,s:0};M[k].d=Object.assign(M[k].d||{},d);
+  await mFold(mon,k);toast("Link folder bulan ini berhasil diambil.")}
+ catch(x){toast("Gagal: "+x.message)}}
 function mflRender(){const e=$("mfl");if(!e)return;const m=DB.mf&&DB.mf[DB.cur];
- if(!m){e.onclick=null;e.innerHTML='<span class="noprint tip">Folder bukti bulan ini muncul di sini setelah ada dokumen yang diunggah di kolom Bukti Dukung.</span>';return}
+ if(!m){const has=R().some(r=>(r.fl||[]).some(f=>f.id));
+  e.innerHTML=has?'<span class="noprint tip">Folder bukti bulan ini belum tercatat di aplikasi.</span> <button class="s noprint" id="mfs">Ambil link folder dari dokumen yang sudah diunggah</button>':'<span class="noprint tip">Folder bukti bulan ini muncul di sini setelah ada dokumen yang diunggah di kolom Bukti Dukung.</span>';
+  e.onclick=ev=>{if(ev.target.id=="mfs")mSync()};return}
  const ds=Object.keys(m.d||{}).sort(),fu=x=>"https://drive.google.com/drive/folders/"+x,
   nm=k=>k=="tanpa-tanggal"?"tanpa tanggal":"tgl "+k.replace(/^tgl-0?/,""),
   all="Folder bukti dukung "+perName()+": "+m.u+ds.map(k=>"\n"+nm(k)+": "+fu(m.d[k])).join(""),
