@@ -208,7 +208,7 @@ function rowHTML(r,i){const x=k=>r.ex.includes(k)?" ex":"";const A0=rows(),nd=i=
  return `<tr data-r="${i}"${nd?' class="nd"':""}><td class="c">${i+1}</td>
 <td class="c" data-c="d" contenteditable>${esc(fmtDate(r.d))}</td>
 <td class="c tm${x("j")}" data-c="j"><input type="time" value="${esc(tv(r.s))}"> s/d <input type="time" value="${esc(tv(r.e))}"><br><select class="pre"><option value="">Pilih cepat</option>${PRE.map(p=>`<option value="${p}">${p.replace(/:/g,".").replace("|"," - ")}</option>`).join("")}</select><span class="po">${esc(fmtTime(r))}</span></td>
-${T(0)}${T(1)}${T(2)}${T(3,"c")}${T(4)}${T(5)}${T(6)}<td class="${x("7")}" data-c="7"><div class="bt" contenteditable>${esc(r.f[7])}</div><div class="fl">${flHTML(r)}</div><button class="s attb noprint" data-att="1">+ Lampirkan (Google Drive)</button></td>
+${T(0)}${T(1)}${T(2)}${T(3,"c")}${T(4)}${T(5)}${T(6)}<td class="${x("7")}" data-c="7"><div class="bt" contenteditable>${esc(r.f[7])}</div><div class="fl">${flHTML(r)}</div><button class="s noprint" data-ek="1">Salin untuk e-Kinerja</button><button class="s attb noprint" data-att="1">+ Lampirkan (Google Drive)</button></td>
 <td class="c${x("st")}" data-c="st"><select>${["","Selesai","Proses"].map(s=>`<option value="${s}"${r.st==s?" selected":""}>${s}</option>`).join("")}</select><span class="po">${esc(r.st)}</span></td>
 <td class="c noprint act">${r.d?`<button class="s" data-a="add" title="Tambah kegiatan pada tanggal ini (maksimal 8 per hari)">+ Kegiatan ${dn}/${MAXD}</button>`:""}<button class="s" data-a="insu" title="Sisipkan baris kosong DI ATAS baris ini">↑ Sisip</button><button class="s" data-a="insd" title="Sisipkan baris kosong DI BAWAH baris ini">↓ Sisip</button><button class="s" data-a="ex" title="Buat isian contoh dari uraian baris ini">Isi contoh</button><button class="s" data-a="clr" title="Kosongkan isi baris (tanggal tetap)">Kosongkan</button><button class="d" data-a="del" title="Hapus baris">Hapus</button></td></tr>`}
 window.addEventListener("resize",()=>{const r=$("th").rows[0];if(r)document.documentElement.style.setProperty("--h1",r.offsetHeight+"px")});
@@ -397,6 +397,15 @@ $("gf").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(fs.length
 tb.addEventListener("click",e=>{const b=e.target,tr=b.closest&&b.closest("tr[data-r]");if(!tr)return;
  if(b.dataset.att){gTarget=+tr.dataset.r;gDlg();$("gdlg").showModal()}
  else if(b.dataset.rm!==undefined){const i=+tr.dataset.r,j=+b.dataset.rm;destroy("Lampiran dihapus dari matriks (file di Drive tetap ada).",()=>R()[i].fl.splice(j,1))}});
+/* ---------- salin satu baris untuk e-Kinerja (urutan Progres Harian) ---------- */
+async function ekCopy(t){try{await navigator.clipboard.writeText(t);return true}catch(x){return false}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ek]");if(!b)return;const r=R()[+b.closest("tr").dataset.r];if(!r)return;
+ if(!r.f.some(x=>String(x).trim()))return toast("Baris ini masih kosong.");
+ const v=k=>String(r.f[k]||"").trim(),L=[["Rencana Aksi (pilih dari daftar SKP)",v(1)],["Tanggal Kegiatan",r.d?r.d+" "+MN[cm()]+" "+cy():""],["Jam Mulai",r.s],["Jam Selesai",r.e],["Kegiatan Harian",v(0)],["Realisasi (angka)",(v(3).match(/\d+/)||[""])[0]],["Bukti Dukung (tautan)",(r.fl||[]).map(f=>f.u).join("\n")]];
+ let d=$("ekdlg");if(!d){d=document.createElement("dialog");d.id="ekdlg";d.className="noprint";d.style.cssText="width:min(520px,92vw)";document.body.appendChild(d)}
+ d.innerHTML="<b>Salin ke Progres Harian e-Kinerja</b>"+L.map(([n,x],i)=>`<div style="margin-top:10px"><div class="tip">${n}</div><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;white-space:pre-wrap;word-break:break-word">${esc(x||"(kosong)")}</div>${x?`<button class="s" data-i="${i}">Salin</button>`:""}</div></div>`).join("")+'<p><button class="s" data-i="x">Tutup</button></p>';
+ d.onclick=async ev=>{const i=ev.target.dataset.i;if(i===undefined)return;if(i=="x")return d.close();ev.target.textContent=await ekCopy(L[i][1])?"Tersalin":"Gagal, salin manual"};
+ d.showModal()});
 /* ---------- login & persetujuan admin (Firebase) ---------- */
 let cu=null,cOK=false,cT=0,fs=null,au=null,cUn=null,cAn=null,aList=[];
 const isAdm=u=>!!(u&&u.email&&u.emailVerified&&APP_CFG.admin&&u.email.toLowerCase()==APP_CFG.admin.toLowerCase());
